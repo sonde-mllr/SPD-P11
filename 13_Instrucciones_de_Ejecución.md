@@ -2,6 +2,7 @@
 
 > Referencia rápida para ejecutar y entender la práctica **SPD P11 — V 12:40**  
 > Programa: `matrix_heat` (ecuación del calor sobre matriz **N×N**)
+> El programa : `vector_heat` Puede recibir los mismos parámetros
 
 ---
 

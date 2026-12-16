@@ -9,10 +9,10 @@
 
 ```bash
 # Vector
-mpicc -O3 -fopenmp -fno-tree-vectorize vector_heat.c -o vector_heat -lm
+mpicc -O3 -fopenmp -fno-tree-vectorize ./Codigo-Fuente/00_vector_heat.c -o ./Ejecutables/vector_heat -lm
 
 # Matriz
-mpicc -O3 -fopenmp -fno-tree-vectorize matrix_heat.c -o matrix_heat -lm
+mpicc -O3 -fopenmp -fno-tree-vectorize ./Codigo-Fuente/01_matrix_heat.c -o ./Ejecutables/matrix_heat -lm
 ```
 
 ---
@@ -76,19 +76,7 @@ mpicc -O0 -g -fopenmp -fno-tree-vectorize vector_heat.c -o vector_heat_dbg -lm
 
 ---
 
-## 6. Compilación sin `mpicc` (solo por curiosidad, no recomendada)
-
-Si quisieras compilar la parte secuencial/OpenMP sin MPI:
-
-```bash
-gcc -O3 -fopenmp -fno-tree-vectorize vector_heat.c -o vector_heat_seq -lm
-```
-
-Pero **fallará** porque tus fuentes incluyen `<mpi.h>` y usan `MPI_Init`, `MPI_Wtime`, etc. Por eso debes usar siempre `mpicc`.
-
----
-
-## 7. Resumen en una línea
+## 6. Resumen en una línea
 
 > ```bash
 > mpicc -O3 -fopenmp -fno-tree-vectorize <fuente.c> -o <ejecutable> -lm
