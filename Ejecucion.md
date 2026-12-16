@@ -1,5 +1,3 @@
-Aquí tienes el markdown completo **sin bloque de código envolvente**, para que puedas copiarlo directamente desde cualquier punto:
-
 ---
 
 # `mpirun ./matrix_heat` — Guía de parámetros
