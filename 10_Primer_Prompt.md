@@ -28,7 +28,7 @@ Céntrate en lo siguiente:
     Recuerde que no es necesario implementar casos especiales para los bordes de la matriz: simplemente dejar tales valores fijos (sin computar nada para ellos; es como si su temperatura fuera siempre constante).
     Y es interesante probar con elementos tipo int32 y double.
 
-VARIANTES:
+## VARIANTES:
     Se aconseja realizar variantes de las aplicaciones anteriores, para ir entendiendo el código y los resultados. Por ejemplo:
     Versión secuencial: sin OpenMP ni MPI.
     Versión OpenMP con un número variable de hilos pOMP, de 1 (versión secuencial) al máximo que admita la máquina
