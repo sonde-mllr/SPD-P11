@@ -7,7 +7,7 @@
 #   ./barrido_todo.sh ./matrix_heat 1000   50
 # ============================================================
 
-PROG="${1:-./vector_heat}"
+PROG="${1:-./Ejecutables/vector_heat}"
 N="${2:-720720}"
 IT="${3:-100}"
 
