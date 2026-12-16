@@ -160,9 +160,3 @@ mpirun --oversubscribe -np 8 ./matrix_heat hybrid 1000 50 8 1
 | Más de 8 | sobresuscripción real → degrada |
 
 ---
-
-*Documento generado para la práctica SPD P11 — V 12:40 · Ecuación del calor (matriz N×N)*
-
----
-
-Si aún así tienes problemas para copiar, dime **desde qué línea exacta** (número) y te lo parto en trozos más pequeños. También puedes copiarlo desde el botón de "copiar" de la respuesta, o pedirme que te lo envíe en dos mensajes separados.
