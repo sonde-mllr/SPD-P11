@@ -1,0 +1,44 @@
+============================================================
+ Optimización MPI/Hybrid vs Unroll4 — MATRIZ
+ PROG=./Ejecutables/matrix_heat  N=1000 (NxN)  IT=50
+============================================================
+>>> Using EXTERNAL baseline (BASELINE_SEQ): 0.058613 s
+
+>>> mpi 8x1 (base vs unroll4) --oversubscribe
+   t_base=0.022117  t_u4=0.020548  improv=7.09%  speedup=2.852492  ef=0.356561
+
+>>> mpi 4x1 (base vs unroll4) 
+   t_base=0.027007  t_u4=0.023434  improv=13.23%  speedup=2.501195  ef=0.625299
+
+>>> hybrid 2x2 (base vs unroll4) 
+   t_base=0.043501  t_u4=0.032334  improv=25.67%  speedup=1.812736  ef=0.453184
+
+>>> hybrid 4x2 (base vs unroll4) 
+   t_base=0.031346  t_u4=0.021783  improv=30.51%  speedup=2.690768  ef=0.336346
+
+>>> hybrid 8x1 (base vs unroll4) --oversubscribe
+   t_base=0.028806  t_u4=0.021714  improv=24.62%  speedup=2.699318  ef=0.337415
+
+============================================================
+ TABLA — UNROLL4 vs BASE (baseline seq=0.058613) — MATRIZ 1000x1000
+============================================================
+
+Type     P×T   t_base(s)    t_u4(s)      Improv(%)  Speedup      Efic.      Error   
+----     ---    --------     -------      ---------  -------      -----      -----   
+mpi      8x1    0.022117     0.020548     7.09       2.852492     0.356561   0.000000e+00
+hybrid   8x1    0.028806     0.021714     24.62      2.699318     0.337415   0.000000e+00
+hybrid   4x2    0.031346     0.021783     30.51      2.690768     0.336346   0.000000e+00
+mpi      4x1    0.027007     0.023434     13.23      2.501195     0.625299   0.000000e+00
+hybrid   2x2    0.043501     0.032334     25.67      1.812736     0.453184   0.000000e+00
+
+============================================================
+ MEJOR CONFIGURACIÓN (mayor Speedup con unroll4) — MATRIZ
+============================================================
+Type            : mpi
+pMPI x pOMP     : 8 x 1
+t_base (no u4)  : 0.022117 s
+t_u4            : 0.020548 s
+Improvement     : 7.09%
+Speedup vs seq  : 2.852492
+Efficiency      : 0.356561
+

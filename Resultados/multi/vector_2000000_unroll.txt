@@ -1,0 +1,58 @@
+============================================================
+ Barrido desenrollado: ./Ejecutables/vector_heat  (N=2000000, N_ITER=50)
+============================================================
+>>> Using EXTERNAL baseline (BASELINE_SEQ): 0.140405 s
+>>> (measured once by run_all.sh — consistent across barridos)
+>>> t_seq (baseline) = 0.140405 s
+
+>>> ./Ejecutables/vector_heat seq_u2 2000000 50
+Modo: seq_u2
+N=2000000, N_ITER=50, pMPI=1, pOMP=1
+Tiempo secuencial: 0.147953 s
+Tiempo paralelo:   0.139212 s
+Speedup: 1.062788
+Eficiencia: 1.062788
+Error relativo max: 0.000000e+00
+
+>>> ./Ejecutables/vector_heat seq_u4 2000000 50
+Modo: seq_u4
+N=2000000, N_ITER=50, pMPI=1, pOMP=1
+Tiempo secuencial: 0.140316 s
+Tiempo paralelo:   0.136952 s
+Speedup: 1.024566
+Eficiencia: 1.024566
+Error relativo max: 0.000000e+00
+
+>>> ./Ejecutables/vector_heat seq_u8 2000000 50
+Modo: seq_u8
+N=2000000, N_ITER=50, pMPI=1, pOMP=1
+Tiempo secuencial: 0.142354 s
+Tiempo paralelo:   0.138374 s
+Speedup: 1.028765
+Eficiencia: 1.028765
+Error relativo max: 0.000000e+00
+
+============================================================
+ COMPARACIÓN DE DESENROLLADO (N=2000000, N_ITER=50)
+============================================================
+
+Modo       t_base(s)      t_modo(s)      Speedup      Ahorro(%)    Error     
+----       --------       --------       -------      ---------    -----     
+seq        0.140405       0.140405       1.000000     0.00         0.000000e+00
+seq_u4     0.140405       0.136952       1.025213     2.46         0.000000e+00
+seq_u8     0.140405       0.138374       1.014678     1.45         0.000000e+00
+seq_u2     0.140405       0.139212       1.008570     0.85         0.000000e+00
+
+============================================================
+ MEJOR DESENROLLADO
+============================================================
+Modo            : seq_u4
+t_base          : 0.140405 s
+t_modo          : 0.136952 s
+Speedup vs seq  : 1.025213
+Ahorro          : 2.46%
+Error relativo  : 0.000000e+00
+
+Comando para reproducir la ganadora:
+  mpirun -np 1 ./Ejecutables/vector_heat seq_u4 2000000 50
+

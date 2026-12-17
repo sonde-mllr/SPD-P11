@@ -385,11 +385,142 @@ void run_seq_matrix_unroll8(TypeVector *init, TypeVector *result, int N, int N_I
     free(m); free(m2);
 }
 
+// Desenrollado sobre mpy e hybrid
+/* ------------------------------------------------------------
+ * Versión MPI pura con desenrollado x4 en el bucle interior j
+ * ------------------------------------------------------------ */
+void run_mpi_matrix_unroll4(TypeVector *init_full, TypeVector *result_full,
+                            int N, int N_ITER, int pid, int pMPI, int n_local) {
+    size_t local_total = (size_t)(n_local + 2) * N;
+    TypeVector *m_local  = (TypeVector*)malloc(local_total * sizeof(TypeVector));
+    TypeVector *m2_local = (TypeVector*)malloc(local_total * sizeof(TypeVector));
+
+    MPI_Scatter(init_full, n_local * N, MPI_DOUBLE,
+                &m_local[N], n_local * N, MPI_DOUBLE,
+                0, MPI_COMM_WORLD);
+
+    exchange_halos_matrix(m_local, pid, pMPI, n_local, N);
+
+    for (int it = 0; it < N_ITER; ++it) {
+        int li_start = (pid == 0) ? 2 : 1;
+        int li_end   = (pid == pMPI - 1) ? n_local - 1 : n_local;
+
+        for (int li = li_start; li <= li_end; ++li) {
+            TypeVector *cur  = m_local  + (size_t)li * N;
+            TypeVector *up   = m_local  + (size_t)(li - 1) * N;
+            TypeVector *down = m_local  + (size_t)(li + 1) * N;
+            TypeVector *dst  = m2_local + (size_t)li * N;
+
+            int j = 1;
+            for (; j + 3 < N - 1; j += 4) {
+                dst[j]     = 0.2 * (cur[j]     + up[j]     + down[j]     + cur[j-1] + cur[j+1]);
+                dst[j + 1] = 0.2 * (cur[j + 1] + up[j + 1] + down[j + 1] + cur[j]   + cur[j + 2]);
+                dst[j + 2] = 0.2 * (cur[j + 2] + up[j + 2] + down[j + 2] + cur[j+1] + cur[j + 3]);
+                dst[j + 3] = 0.2 * (cur[j + 3] + up[j + 3] + down[j + 3] + cur[j+2] + cur[j + 4]);
+            }
+            for (; j < N - 1; ++j) {
+                dst[j] = 0.2 * (cur[j] + up[j] + down[j] + cur[j-1] + cur[j+1]);
+            }
+        }
+
+        for (int li = 1; li <= n_local; ++li) {
+            m2_local[(size_t)li * N + 0]     = m_local[(size_t)li * N + 0];
+            m2_local[(size_t)li * N + N - 1] = m_local[(size_t)li * N + N - 1];
+        }
+        if (pid == 0) {
+            for (int j = 0; j < N; ++j)
+                m2_local[1 * N + j] = m_local[1 * N + j];
+        }
+        if (pid == pMPI - 1) {
+            for (int j = 0; j < N; ++j)
+                m2_local[(size_t)n_local * N + j] = m_local[(size_t)n_local * N + j];
+        }
+
+        TypeVector *tmp = m_local; m_local = m2_local; m2_local = tmp;
+
+        if (it < N_ITER - 1)
+            exchange_halos_matrix(m_local, pid, pMPI, n_local, N);
+    }
+
+    MPI_Gather(&m_local[N], n_local * N, MPI_DOUBLE,
+               result_full, n_local * N, MPI_DOUBLE,
+               0, MPI_COMM_WORLD);
+
+    free(m_local); free(m2_local);
+}
+
+/* ------------------------------------------------------------
+ * Versión HÍBRIDA MPI+OpenMP con desenrollado x4
+ * ------------------------------------------------------------ */
+void run_hybrid_matrix_unroll4(TypeVector *init_full, TypeVector *result_full,
+                               int N, int N_ITER, int pid, int pMPI,
+                               int n_local, int pOMP) {
+    size_t local_total = (size_t)(n_local + 2) * N;
+    TypeVector *m_local  = (TypeVector*)malloc(local_total * sizeof(TypeVector));
+    TypeVector *m2_local = (TypeVector*)malloc(local_total * sizeof(TypeVector));
+
+    MPI_Scatter(init_full, n_local * N, MPI_DOUBLE,
+                &m_local[N], n_local * N, MPI_DOUBLE,
+                0, MPI_COMM_WORLD);
+
+    exchange_halos_matrix(m_local, pid, pMPI, n_local, N);
+    omp_set_num_threads(pOMP);
+
+    for (int it = 0; it < N_ITER; ++it) {
+        int li_start = (pid == 0) ? 2 : 1;
+        int li_end   = (pid == pMPI - 1) ? n_local - 1 : n_local;
+
+        #pragma omp parallel for schedule(static)
+        for (int li = li_start; li <= li_end; ++li) {
+            TypeVector *cur  = m_local  + (size_t)li * N;
+            TypeVector *up   = m_local  + (size_t)(li - 1) * N;
+            TypeVector *down = m_local  + (size_t)(li + 1) * N;
+            TypeVector *dst  = m2_local + (size_t)li * N;
+
+            int j = 1;
+            for (; j + 3 < N - 1; j += 4) {
+                dst[j]     = 0.2 * (cur[j]     + up[j]     + down[j]     + cur[j-1] + cur[j+1]);
+                dst[j + 1] = 0.2 * (cur[j + 1] + up[j + 1] + down[j + 1] + cur[j]   + cur[j + 2]);
+                dst[j + 2] = 0.2 * (cur[j + 2] + up[j + 2] + down[j + 2] + cur[j+1] + cur[j + 3]);
+                dst[j + 3] = 0.2 * (cur[j + 3] + up[j + 3] + down[j + 3] + cur[j+2] + cur[j + 4]);
+            }
+            for (; j < N - 1; ++j) {
+                dst[j] = 0.2 * (cur[j] + up[j] + down[j] + cur[j-1] + cur[j+1]);
+            }
+        }
+
+        for (int li = 1; li <= n_local; ++li) {
+            m2_local[(size_t)li * N + 0]     = m_local[(size_t)li * N + 0];
+            m2_local[(size_t)li * N + N - 1] = m_local[(size_t)li * N + N - 1];
+        }
+        if (pid == 0) {
+            for (int j = 0; j < N; ++j)
+                m2_local[1 * N + j] = m_local[1 * N + j];
+        }
+        if (pid == pMPI - 1) {
+            for (int j = 0; j < N; ++j)
+                m2_local[(size_t)n_local * N + j] = m_local[(size_t)n_local * N + j];
+        }
+
+        TypeVector *tmp = m_local; m_local = m2_local; m2_local = tmp;
+
+        if (it < N_ITER - 1)
+            exchange_halos_matrix(m_local, pid, pMPI, n_local, N);
+    }
+
+    MPI_Gather(&m_local[N], n_local * N, MPI_DOUBLE,
+               result_full, n_local * N, MPI_DOUBLE,
+               0, MPI_COMM_WORLD);
+
+    free(m_local); free(m2_local);
+}
 
 /* ------------------------------------------------------------
  * main: parsea argumentos, lanza la versión pedida, mide tiempos
  * y comprueba corrección.
- * Modos: seq | omp | mpi | hybrid | seq_u2 | seq_u4 | seq_u8
+ * Modos: seq | seq_u2 | seq_u4 | seq_u8 | omp | mpi | mpi_u4 |
+ *        hybrid | hybrid_u4
+ * Nota: N es la DIMENSIÓN de la matriz N×N (elementos = N²).
  * ------------------------------------------------------------ */
 int main(int argc, char **argv) {
     MPI_Init(&argc, &argv);
@@ -401,34 +532,37 @@ int main(int argc, char **argv) {
     if (argc < 4) {
         if (pid == 0)
             printf("Uso:\n"
-                   "  %s seq    N N_ITER\n"
-                   "  %s omp    N N_ITER pOMP\n"
-                   "  %s mpi    N N_ITER pMPI\n"
-                   "  %s hybrid N N_ITER pMPI pOMP\n"
-                   "  %s seq_u2 N N_ITER\n"
-                   "  %s seq_u4 N N_ITER\n"
-                   "  %s seq_u8 N N_ITER\n",
+                   "  %s seq       N N_ITER\n"
+                   "  %s seq_u2    N N_ITER\n"
+                   "  %s seq_u4    N N_ITER\n"
+                   "  %s seq_u8    N N_ITER\n"
+                   "  %s omp       N N_ITER pOMP\n"
+                   "  %s mpi       N N_ITER pMPI\n"
+                   "  %s mpi_u4    N N_ITER pMPI\n"
+                   "  %s hybrid    N N_ITER pMPI pOMP\n"
+                   "  %s hybrid_u4 N N_ITER pMPI pOMP\n"
+                   "  (N = dimension de la matriz NxN)\n",
                    argv[0], argv[0], argv[0], argv[0],
-                   argv[0], argv[0], argv[0]);
+                   argv[0], argv[0], argv[0], argv[0], argv[0]);
         MPI_Finalize(); return 1;
     }
 
     char *mode = argv[1];
-    int N       = atoi(argv[2]);   // dimensión NxN
-    int N_ITER  = atoi(argv[3]);
+    int N       = atoi(argv[2]);   // dimensión N×N
+    int N_ITER  = atoi(argv[3]);   // nº de iteraciones temporales
     int pOMP = 1, pMPI = 1;
 
     if (strcmp(mode, "omp") == 0) {
         pOMP = atoi(argv[4]);
-    } else if (strcmp(mode, "mpi") == 0) {
+    } else if (strcmp(mode, "mpi") == 0 || strcmp(mode, "mpi_u4") == 0) {
         pMPI = atoi(argv[4]);
-    } else if (strcmp(mode, "hybrid") == 0) {
+    } else if (strcmp(mode, "hybrid") == 0 || strcmp(mode, "hybrid_u4") == 0) {
         pMPI = atoi(argv[4]);
         pOMP = atoi(argv[5]);
-    } else if (strcmp(mode, "seq")     != 0 &&
-               strcmp(mode, "seq_u2")  != 0 &&
-               strcmp(mode, "seq_u4")  != 0 &&
-               strcmp(mode, "seq_u8")  != 0) {
+    } else if (strcmp(mode, "seq")    != 0 &&
+               strcmp(mode, "seq_u2") != 0 &&
+               strcmp(mode, "seq_u4") != 0 &&
+               strcmp(mode, "seq_u8") != 0) {
         if (pid == 0) printf("Modo no válido\n");
         MPI_Finalize(); return 1;
     }
@@ -443,7 +577,9 @@ int main(int argc, char **argv) {
         if (pid == 0) printf("Ejecutar con: mpirun -np 1 %s ...\n", argv[0]);
         MPI_Finalize(); return 1;
     }
-    if ((strcmp(mode, "mpi") == 0 || strcmp(mode, "hybrid") == 0) && pMPI_actual != pMPI) {
+    if ((strcmp(mode, "mpi")    == 0 || strcmp(mode, "mpi_u4")    == 0 ||
+         strcmp(mode, "hybrid") == 0 || strcmp(mode, "hybrid_u4") == 0) &&
+        pMPI_actual != pMPI) {
         if (pid == 0) printf("Ejecutar con: mpirun -np %d %s ...\n", pMPI, argv[0]);
         MPI_Finalize(); return 1;
     }
@@ -458,13 +594,19 @@ int main(int argc, char **argv) {
         init_full  = (TypeVector*)malloc(total * sizeof(TypeVector));
         result_sec = (TypeVector*)malloc(total * sizeof(TypeVector));
         result_par = (TypeVector*)malloc(total * sizeof(TypeVector));
+        if (!init_full || !result_sec || !result_par) {
+            printf("ERROR: malloc falló para N=%d (%.2f MB por matriz)\n",
+                   N, (double)total * sizeof(TypeVector) / (1024.0*1024.0));
+            free(init_full); free(result_sec); free(result_par);
+            MPI_Finalize(); return 1;
+        }
         srand(0);
         init_matrix(init_full, N);
     }
 
     double t_sec = 0.0, t_par = 0.0;
 
-    /* -------- Secuencial base (siempre, para tener el baseline) -------- */
+    /* -------- Secuencial base (siempre, es el baseline) -------- */
     if (pid == 0) {
         double min_t = 1e30;
         for (int rep = 0; rep < NUM_REPET; ++rep) {
@@ -504,6 +646,22 @@ int main(int argc, char **argv) {
             MPI_Barrier(MPI_COMM_WORLD);
         }
         if (pid == 0) t_par = min_t;
+    } else if (strcmp(mode, "mpi_u4") == 0) {
+        double min_t = 1e30;
+        int n_local = N / pMPI;
+        for (int rep = 0; rep < NUM_REPET; ++rep) {
+            MPI_Barrier(MPI_COMM_WORLD);
+            double start = MPI_Wtime();
+            run_mpi_matrix_unroll4(init_full, result_par, N, N_ITER,
+                                   pid, pMPI, n_local);
+            double end = MPI_Wtime();
+            if (pid == 0) {
+                double t = end - start;
+                if (t < min_t) min_t = t;
+            }
+            MPI_Barrier(MPI_COMM_WORLD);
+        }
+        if (pid == 0) t_par = min_t;
     } else if (strcmp(mode, "hybrid") == 0) {
         double min_t = 1e30;
         int n_local = N / pMPI;
@@ -512,6 +670,22 @@ int main(int argc, char **argv) {
             double start = MPI_Wtime();
             run_hybrid_matrix(init_full, result_par, N, N_ITER,
                               pid, pMPI, n_local, pOMP);
+            double end = MPI_Wtime();
+            if (pid == 0) {
+                double t = end - start;
+                if (t < min_t) min_t = t;
+            }
+            MPI_Barrier(MPI_COMM_WORLD);
+        }
+        if (pid == 0) t_par = min_t;
+    } else if (strcmp(mode, "hybrid_u4") == 0) {
+        double min_t = 1e30;
+        int n_local = N / pMPI;
+        for (int rep = 0; rep < NUM_REPET; ++rep) {
+            MPI_Barrier(MPI_COMM_WORLD);
+            double start = MPI_Wtime();
+            run_hybrid_matrix_unroll4(init_full, result_par, N, N_ITER,
+                                      pid, pMPI, n_local, pOMP);
             double end = MPI_Wtime();
             if (pid == 0) {
                 double t = end - start;
@@ -570,7 +744,8 @@ int main(int argc, char **argv) {
         double efficiency = speedup / (pMPI * pOMP);
 
         printf("Modo: %s\n", mode);
-        printf("N=%d, N_ITER=%d, pMPI=%d, pOMP=%d\n", N, N_ITER, pMPI, pOMP);
+        printf("N=%d, N_ITER=%d, pMPI=%d, pOMP=%d\n",
+               N, N_ITER, pMPI, pOMP);
         printf("Tiempo secuencial: %.6f s\n", t_sec);
         printf("Tiempo paralelo:   %.6f s\n", t_par);
         printf("Speedup: %.6f\n", speedup);

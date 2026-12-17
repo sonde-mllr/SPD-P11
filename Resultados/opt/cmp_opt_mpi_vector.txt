@@ -1,0 +1,44 @@
+============================================================
+ Optimización MPI/Hybrid vs Unroll4 — VECTOR
+ PROG=./Ejecutables/vector_heat  N=720720  IT=100
+============================================================
+>>> Using EXTERNAL baseline (BASELINE_SEQ): 0.073587 s
+
+>>> mpi 8x1 (base vs unroll4) --oversubscribe
+   t_base=0.023858  t_u4=0.015808  improv=33.74%  speedup=4.655048  ef=0.581881
+
+>>> mpi 4x1 (base vs unroll4) 
+   t_base=0.026971  t_u4=0.016935  improv=37.21%  speedup=4.345261  ef=1.086315
+
+>>> hybrid 2x2 (base vs unroll4) 
+   t_base=0.019941  t_u4=0.018403  improv=7.71%  speedup=3.998642  ef=0.999660
+
+>>> hybrid 4x2 (base vs unroll4) 
+   t_base=0.018567  t_u4=0.018105  improv=2.49%  speedup=4.064457  ef=0.508057
+
+>>> hybrid 8x1 (base vs unroll4) --oversubscribe
+   t_base=0.016100  t_u4=0.015094  improv=6.25%  speedup=4.875248  ef=0.609406
+
+============================================================
+ TABLA — UNROLL4 vs BASE (baseline seq=0.073587)
+============================================================
+
+Type     P×T   t_base(s)    t_u4(s)      Improv(%)  Speedup      Efic.      Error   
+----     ---    --------     -------      ---------  -------      -----      -----   
+hybrid   8x1    0.016100     0.015094     6.25       4.875248     0.609406   0.000000e+00
+mpi      8x1    0.023858     0.015808     33.74      4.655048     0.581881   0.000000e+00
+mpi      4x1    0.026971     0.016935     37.21      4.345261     1.086315   0.000000e+00
+hybrid   4x2    0.018567     0.018105     2.49       4.064457     0.508057   0.000000e+00
+hybrid   2x2    0.019941     0.018403     7.71       3.998642     0.999660   0.000000e+00
+
+============================================================
+ MEJOR CONFIGURACIÓN (mayor Speedup con unroll4)
+============================================================
+Type            : hybrid
+pMPI x pOMP     : 8 x 1
+t_base (no u4)  : 0.016100 s
+t_u4            : 0.015094 s
+Improvement     : 6.25%
+Speedup vs seq  : 4.875248
+Efficiency      : 0.609406
+

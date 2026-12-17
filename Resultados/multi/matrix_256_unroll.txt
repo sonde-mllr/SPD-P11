@@ -1,0 +1,58 @@
+============================================================
+ Barrido desenrollado: ./Ejecutables/matrix_heat  (N=256, N_ITER=100)
+============================================================
+>>> Using EXTERNAL baseline (BASELINE_SEQ): 0.005613 s
+>>> (measured once by run_all.sh — consistent across barridos)
+>>> t_seq (baseline) = 0.005613 s
+
+>>> ./Ejecutables/matrix_heat seq_u2 256 100
+Modo: seq_u2
+N=256, N_ITER=100, pMPI=1, pOMP=1
+Tiempo secuencial: 0.005609 s
+Tiempo paralelo:   0.005614 s
+Speedup: 0.999128
+Eficiencia: 0.999128
+Error relativo max: 0.000000e+00
+
+>>> ./Ejecutables/matrix_heat seq_u4 256 100
+Modo: seq_u4
+N=256, N_ITER=100, pMPI=1, pOMP=1
+Tiempo secuencial: 0.005680 s
+Tiempo paralelo:   0.005192 s
+Speedup: 1.093871
+Eficiencia: 1.093871
+Error relativo max: 0.000000e+00
+
+>>> ./Ejecutables/matrix_heat seq_u8 256 100
+Modo: seq_u8
+N=256, N_ITER=100, pMPI=1, pOMP=1
+Tiempo secuencial: 0.005659 s
+Tiempo paralelo:   0.005186 s
+Speedup: 1.091148
+Eficiencia: 1.091148
+Error relativo max: 0.000000e+00
+
+============================================================
+ COMPARACIÓN DE DESENROLLADO (N=256, N_ITER=100)
+============================================================
+
+Modo       t_base(s)      t_modo(s)      Speedup      Ahorro(%)    Error     
+----       --------       --------       -------      ---------    -----     
+seq        0.005613       0.005613       1.000000     0.00         0.000000e+00
+seq_u8     0.005613       0.005186       1.082337     7.61         0.000000e+00
+seq_u4     0.005613       0.005192       1.081086     7.50         0.000000e+00
+seq_u2     0.005613       0.005614       0.999822     -0.02        0.000000e+00
+
+============================================================
+ MEJOR DESENROLLADO
+============================================================
+Modo            : seq_u8
+t_base          : 0.005613 s
+t_modo          : 0.005186 s
+Speedup vs seq  : 1.082337
+Ahorro          : 7.61%
+Error relativo  : 0.000000e+00
+
+Comando para reproducir la ganadora:
+  mpirun -np 1 ./Ejecutables/matrix_heat seq_u8 256 100
+
