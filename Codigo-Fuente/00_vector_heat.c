@@ -52,7 +52,7 @@ void run_seq_vector(TypeVector *init, TypeVector *result, int N, int N_ITER) {
     for (int it = 0; it < N_ITER; ++it) {                            // Bucle de iteraciones temporales
         for (int k = 1; k < N - 1; ++k)                              // Recorre el interior (bordes fijos)
             v2[k] = 0.5 * v[k] + 0.25 * v[k + 1] + 0.25 * v[k - 1];  // Media ponderada de vecinos
-        v2[0]     = v[0];                                            // Borde izquierdo fijo
+        v2[0] = v[0];                                                // Borde izquierdo fijo
         v2[N - 1] = v[N - 1];                                        // Borde derecho fijo
         TypeVector *tmp = v; v = v2; v2 = tmp;                       // Swap: se reutilizan buffers
     }

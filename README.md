@@ -11,8 +11,9 @@ Este repositorio contiene el material, código fuente y documentación para el d
 | `10_Primer_Prompt.md` | Primer prompt enviado a la IA (DeepSeek) con los requisitos iniciales del enunciado de la práctica y las condiciones de simplificación. |
 | `11_Codigo_Fuente.md` | Nota introductoria que indica dónde se encuentra el código fuente definitivo generado y optimizado. |
 | `12_Instrucciones_de_Compilación.md` | Guía de compilación con `mpicc`, explicación detallada de cada flag (`-O3`, `-fopenmp`, `-fno-tree-vectorize`, `-lm`) y órdenes de compilación. |
-| `13_Instrucciones_de_Ejecución.md` | Guía completa de `mpirun` y de los argumentos de los ejecutables (`modo`, `N`, `N_ITER`, `pMPI`, `pOMP`), incluyendo el uso de `--oversubscribe`. |
-| `14_Extra.md` | Información sobre los scripts de comparación automática `run_cmp_vector.sh` y `run_cmp_matrix.sh`. |
+| `13_Instrucciones_de_Ejecución.md` | **Guía de ejecución (parte 1):** parámetros de `mpirun`, argumentos de `matrix_heat` y `vector_heat` (`modo`, `N`, `N_ITER`, `pMPI`, `pOMP`), uso de `--oversubscribe` y reglas del Ryzen 3 3100. Incluye además la guía específica para `matrix_heat`. |
+| `13_Instrucciones_de_Ejecución_Vector.md` | **Guía de ejecución (parte 2):** equivalente a la anterior pero centrada en `vector_heat` (vector 1D de `N` elementos, halos de 1 celda, ejemplos con `720720`). |
+| `14_Extra.md` | **Extra:** información sobre los scripts de comparación automática `run_cmp_vector.sh` y `run_cmp_matrix.sh`. |
 | `Codigo-Fuente/00_vector_heat.c` | Código C completo de la ecuación del calor sobre vector 1D: secuencial, OpenMP, MPI y híbrido. |
 | `Codigo-Fuente/01_matrix_heat.c` | Código C completo de la ecuación del calor sobre matriz N×N: secuencial, OpenMP, MPI y híbrido. |
 | `Ejecutables/vector_heat`, `Ejecutables/matrix_heat` | Binarios compilados listos para ejecutar. |
@@ -62,11 +63,13 @@ mpirun -np 4 ./Ejecutables/vector_heat mpi 720720 100 4
 mpirun --oversubscribe -np 8 ./Ejecutables/vector_heat hybrid 720720 100 8 1
 ```
 
-Detalle de todos los parámetros y combinaciones en `13_Instrucciones_de_Ejecución.md`.
+Detalle completo en:
+- `13_Instrucciones_de_Ejecución.md` → parámetros generales de `mpirun` y guía de `matrix_heat`.
+- `13_Instrucciones_de_Ejecución_Vector.md` → guía específica de `vector_heat`.
 
 ---
 
-## 5. Scripts de comparación automática
+## 5. Scripts de comparación automática (`14_Extra.md`)
 
 Generados para ejecutar todas las variantes y comparar resultados:
 
@@ -76,11 +79,31 @@ Generados para ejecutar todas las variantes y comparar resultados:
 ```
 
 Ambos scripts calculan automáticamente la mejor configuración en función de la aceleración y eficiencia obtenidas.
-Pero se hicieron antes que las versiones optimizadas, lo compararemos a parte en la presentación
+
+> **Nota:** estos scripts se hicieron **antes** de las versiones optimizadas. Se compararán aparte en la presentación (versión original vs. versión optimizada).
 
 ---
 
-## 6. Información del procesador utilizado
+## 6. Guías de ejecución en detalle (`13_...`)
+
+### 6.1 `13_Instrucciones_de_Ejecución.md`
+Cubre:
+- Estructura general del comando `mpirun`.
+- Opciones de `mpirun` (`-np`, `--oversubscribe`, `--bind-to`, `--map-by`, etc.).
+- Argumentos de `matrix_heat` (`modo`, `N`, `N_ITER`, `pMPI`, `pOMP`).
+- Ejemplos completos para todos los modos (`seq`, `omp`, `mpi`, `hybrid`).
+- Regla de oro para `--oversubscribe` en el Ryzen 3 3100.
+
+### 6.2 `13_Instrucciones_de_Ejecución_Vector.md`
+Cubre:
+- Los mismos parámetros, pero con `vector_heat`.
+- Particularidades del vector 1D: `N` = nº de elementos, divisibilidad por `pMPI`, halos de 1 celda.
+- Ejemplos con `N = 720720` (número con muchos factores, recomendado por el enunciado).
+- Reparto de trabajo y comunicación de halos en MPI.
+
+---
+
+## 7. Información del procesador utilizado
 
 Datos obtenidos mediante CPU-Z:
 
