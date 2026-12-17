@@ -35,12 +35,17 @@ echo -e "${CYN}============================================================${NC}
 # ------------------------------------------------------------
 # 1) Baseline secuencial
 # ------------------------------------------------------------
-echo -e "${YLW}>>> $PROG seq $N $IT${NC}"
-OUT=$(mpirun -np 1 "$PROG" seq "$N" "$IT" 2>&1)
-echo "$OUT"
-
-T_BASE=$(echo "$OUT" | grep -E "^Tiempo secuencial:" | awk '{print $3}')
-[ -z "$T_BASE" ] && { echo -e "${RED}ERROR: no se pudo parsear el tiempo base${NC}"; exit 1; }
+if [ -n "$BASELINE_SEQ" ]; then
+    T_BASE="$BASELINE_SEQ"
+    echo -e "${YLW}>>> Using EXTERNAL baseline (BASELINE_SEQ): $T_BASE s${NC}"
+    echo -e "${YLW}>>> (measured once by run_all.sh — consistent across barridos)${NC}"
+else
+    echo -e "${YLW}>>> $PROG seq $N $IT${NC}"
+    OUT=$(mpirun -np 1 "$PROG" seq "$N" "$IT" 2>&1)
+    echo "$OUT"
+    T_BASE=$(echo "$OUT" | grep -E "^Tiempo secuencial:" | awk '{print $3}')
+    [ -z "$T_BASE" ] && { echo -e "${RED}ERROR: no se pudo parsear el tiempo base${NC}"; exit 1; }
+fi
 
 echo -e "${YLW}>>> t_seq (baseline) = $T_BASE s${NC}"
 
@@ -62,7 +67,6 @@ for M in "seq_u2" "seq_u4" "seq_u8"; do
         continue
     fi
 
-    # Speedup consistente contra baseline canónico (no el del programa)
     SP=$(awk -v a="$T_BASE" -v b="$T_ACT" 'BEGIN{printf "%.6f", a/b}')
 
     printf "%s %s %s %s %s\n" "$M" "$T_BASE" "$T_ACT" "$SP" "$ERR" >> "$TMP"

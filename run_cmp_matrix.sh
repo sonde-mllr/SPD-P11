@@ -42,22 +42,30 @@ TMP_SEQ=$(mktemp); TMP_OMP=$(mktemp); TMP_MPI=$(mktemp); TMP_HYB=$(mktemp)
 trap "rm -f $TMP_SEQ $TMP_OMP $TMP_MPI $TMP_HYB" EXIT
 
 # ------------------------------------------------------------
-# 1) Baseline secuencial (sin desenrollar)
+# 1) SECUENCIAL (baseline canónico)
 # ------------------------------------------------------------
+echo -e "${CYN}============================================================${NC}"
+echo -e "${CYN} 1) SECUENCIAL (baseline) — MATRIZ ${N}x${N}, IT=${IT}${NC}"
+echo -e "${CYN}============================================================${NC}"
+
 if [ -n "$BASELINE_SEQ" ]; then
-    T_BASE="$BASELINE_SEQ"
-    echo -e "${YLW}>>> Using EXTERNAL baseline (BASELINE_SEQ): $T_BASE s${NC}"
+    T_SEQ="$BASELINE_SEQ"
+    echo -e "${YLW}>>> Using EXTERNAL baseline (BASELINE_SEQ): $T_SEQ s${NC}"
     echo -e "${YLW}>>> (measured once by run_all.sh — consistent across barridos)${NC}"
 else
-    echo -e "${YLW}>>> $PROG seq $N $IT${NC}"
-    OUT=$(mpirun -np 1 "$PROG" seq "$N" "$IT" 2>&1)
-    echo "$OUT"
-    T_BASE=$(echo "$OUT" | grep -E "^Tiempo secuencial:" | awk '{print $3}')
-    [ -z "$T_BASE" ] && { echo -e "${RED}ERROR: no se pudo parsear el tiempo base${NC}"; exit 1; }
+    SEQ_OUT=$(mpirun -np 1 "$PROG" seq "$N" "$IT" 2>&1)
+    echo "$SEQ_OUT"
+    T_SEQ=$(echo "$SEQ_OUT" | grep -E "^Tiempo secuencial:" | awk '{print $3}')
+    [ -z "$T_SEQ" ] && { echo -e "${RED}ERROR: no se pudo parsear t_seq${NC}"; exit 1; }
 fi
 
-echo -e "${YLW}>>> t_seq (baseline) = $T_BASE s${NC}"
+echo ""
+echo -e "${YLW}>>> t_seq (baseline) = $T_SEQ s${NC}"
+echo "1 1 1 $T_SEQ 1.000000 1.000000 0.0" > "$TMP_SEQ"
 
+# ------------------------------------------------------------
+# Función auxiliar: ejecuta una configuración y devuelve
+# "P T TOTAL TPAR SPEEDUP EFF ERR"
 # ------------------------------------------------------------
 run_cfg() {
     local mode="$1" P="$2" T="$3"
