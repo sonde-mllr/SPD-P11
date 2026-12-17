@@ -187,152 +187,290 @@ void run_hybrid_vector(TypeVector *init_full, TypeVector *result_full,
     free(v_local); free(v2_local);                                   // Libera memoria
 }
 
+/*
+=======================================================================
+#######################################################################
+=======================================================================
+                PRUEBAS DE OPTIMIZACIÓN NUESTRAS
+=======================================================================
+#######################################################################
+=======================================================================
+*/
+
+// DESENROLLADO Secuencial 2,4 Y 8 VECES
+
+void run_seq_vector_unroll2(TypeVector *init, TypeVector *result, int N, int N_ITER) {
+    TypeVector *v  = (TypeVector*)malloc(N * sizeof(TypeVector));
+    TypeVector *v2 = (TypeVector*)malloc(N * sizeof(TypeVector));
+    memcpy(v, init, N * sizeof(TypeVector));
+
+    for (int it = 0; it < N_ITER; ++it) {
+        int k = 1;
+        for (; k + 1 < N - 1; k += 2) {
+            v2[k]     = 0.5*v[k]   + 0.25*v[k+1] + 0.25*v[k-1];
+            v2[k + 1] = 0.5*v[k+1] + 0.25*v[k+2] + 0.25*v[k];
+        }
+        for (; k < N - 1; ++k)
+            v2[k] = 0.5*v[k] + 0.25*v[k+1] + 0.25*v[k-1];
+
+        v2[0]     = v[0];
+        v2[N - 1] = v[N - 1];
+        TypeVector *tmp = v; v = v2; v2 = tmp;
+    }
+    memcpy(result, v, N * sizeof(TypeVector));
+    free(v); free(v2);
+}
+
+
+void run_seq_vector_unroll4(TypeVector *init, TypeVector *result, int N, int N_ITER) {
+    TypeVector *v  = (TypeVector*)malloc(N * sizeof(TypeVector));
+    TypeVector *v2 = (TypeVector*)malloc(N * sizeof(TypeVector));
+    memcpy(v, init, N * sizeof(TypeVector));
+
+    for (int it = 0; it < N_ITER; ++it) {
+        int k = 1;
+        for (; k + 3 < N - 1; k += 4) {
+            v2[k]     = 0.5*v[k]   + 0.25*v[k+1] + 0.25*v[k-1];
+            v2[k + 1] = 0.5*v[k+1] + 0.25*v[k+2] + 0.25*v[k];
+            v2[k + 2] = 0.5*v[k+2] + 0.25*v[k+3] + 0.25*v[k+1];
+            v2[k + 3] = 0.5*v[k+3] + 0.25*v[k+4] + 0.25*v[k+2];
+        }
+        for (; k < N - 1; ++k)
+            v2[k] = 0.5*v[k] + 0.25*v[k+1] + 0.25*v[k-1];
+
+        v2[0]     = v[0];
+        v2[N - 1] = v[N - 1];
+        TypeVector *tmp = v; v = v2; v2 = tmp;
+    }
+    memcpy(result, v, N * sizeof(TypeVector));
+    free(v); free(v2);
+}
+
+void run_seq_vector_unroll8(TypeVector *init, TypeVector *result, int N, int N_ITER) {
+    TypeVector *v  = (TypeVector*)malloc(N * sizeof(TypeVector));
+    TypeVector *v2 = (TypeVector*)malloc(N * sizeof(TypeVector));
+    memcpy(v, init, N * sizeof(TypeVector));
+
+    for (int it = 0; it < N_ITER; ++it) {
+        int k = 1;
+        for (; k + 7 < N - 1; k += 8) {
+            v2[k]     = 0.5*v[k]   + 0.25*v[k+1] + 0.25*v[k-1];
+            v2[k + 1] = 0.5*v[k+1] + 0.25*v[k+2] + 0.25*v[k];
+            v2[k + 2] = 0.5*v[k+2] + 0.25*v[k+3] + 0.25*v[k+1];
+            v2[k + 3] = 0.5*v[k+3] + 0.25*v[k+4] + 0.25*v[k+2];
+            v2[k + 4] = 0.5*v[k+4] + 0.25*v[k+5] + 0.25*v[k+3];
+            v2[k + 5] = 0.5*v[k+5] + 0.25*v[k+6] + 0.25*v[k+4];
+            v2[k + 6] = 0.5*v[k+6] + 0.25*v[k+7] + 0.25*v[k+5];
+            v2[k + 7] = 0.5*v[k+7] + 0.25*v[k+8] + 0.25*v[k+6];
+        }
+        for (; k < N - 1; ++k)
+            v2[k] = 0.5*v[k] + 0.25*v[k+1] + 0.25*v[k-1];
+
+        v2[0]     = v[0];
+        v2[N - 1] = v[N - 1];
+        TypeVector *tmp = v; v = v2; v2 = tmp;
+    }
+    memcpy(result, v, N * sizeof(TypeVector));
+    free(v); free(v2);
+}
+
+
 /* ------------------------------------------------------------
  * main: parsea argumentos, lanza la versión pedida, mide tiempos
  * y comprueba corrección.
+ * Modos: seq | omp | mpi | hybrid | seq_u2 | seq_u4 | seq_u8
  * ------------------------------------------------------------ */
 int main(int argc, char **argv) {
-    MPI_Init(&argc, &argv);                                          // Inicializa MPI
+    MPI_Init(&argc, &argv);
 
-    int pid, pMPI_actual;                                            // Rango y tamaño reales
-    MPI_Comm_rank(MPI_COMM_WORLD, &pid);                             // Mi identificador
-    MPI_Comm_size(MPI_COMM_WORLD, &pMPI_actual);                     // Nº de procesos lanzados
+    int pid, pMPI_actual;
+    MPI_Comm_rank(MPI_COMM_WORLD, &pid);
+    MPI_Comm_size(MPI_COMM_WORLD, &pMPI_actual);
 
-    if (argc < 4) {                                                  // Faltan argumentos
-        if (pid == 0)                                                // Solo root imprime
+    if (argc < 4) {
+        if (pid == 0)
             printf("Uso:\n"
                    "  %s seq    N N_ITER\n"
                    "  %s omp    N N_ITER pOMP\n"
                    "  %s mpi    N N_ITER pMPI\n"
-                   "  %s hybrid N N_ITER pMPI pOMP\n",
-                   argv[0], argv[0], argv[0], argv[0]);              // Ayuda
-        MPI_Finalize(); return 1;                                    // Termina MPI y sale
+                   "  %s hybrid N N_ITER pMPI pOMP\n"
+                   "  %s seq_u2 N N_ITER\n"
+                   "  %s seq_u4 N N_ITER\n"
+                   "  %s seq_u8 N N_ITER\n",
+                   argv[0], argv[0], argv[0], argv[0],
+                   argv[0], argv[0], argv[0]);
+        MPI_Finalize(); return 1;
     }
 
-    char *mode = argv[1];                                            // Modo: seq/omp/mpi/hybrid
-    int N       = atoi(argv[2]);                                     // Tamaño del vector
-    int N_ITER  = atoi(argv[3]);                                     // Nº de iteraciones
-    int pOMP = 1, pMPI = 1;                                          // Valores por defecto
+    char *mode = argv[1];
+    int N       = atoi(argv[2]);
+    int N_ITER  = atoi(argv[3]);
+    int pOMP = 1, pMPI = 1;
 
-    if (strcmp(mode, "omp") == 0) {                                  // Modo OpenMP
-        pOMP = atoi(argv[4]);                                        // Nº de hilos
-    } else if (strcmp(mode, "mpi") == 0) {                           // Modo MPI
-        pMPI = atoi(argv[4]);                                        // Nº de procesos
-    } else if (strcmp(mode, "hybrid") == 0) {                        // Modo híbrido
-        pMPI = atoi(argv[4]);                                        // Procesos
-        pOMP = atoi(argv[5]);                                        // Hilos por proceso
-    } else if (strcmp(mode, "seq") != 0) {                           // Modo desconocido
-        if (pid == 0) printf("Modo no válido\n");                    // Aviso
-        MPI_Finalize(); return 1;                                    // Sale
+    if (strcmp(mode, "omp") == 0) {
+        pOMP = atoi(argv[4]);
+    } else if (strcmp(mode, "mpi") == 0) {
+        pMPI = atoi(argv[4]);
+    } else if (strcmp(mode, "hybrid") == 0) {
+        pMPI = atoi(argv[4]);
+        pOMP = atoi(argv[5]);
+    } else if (strcmp(mode, "seq")     != 0 &&
+               strcmp(mode, "seq_u2")  != 0 &&
+               strcmp(mode, "seq_u4")  != 0 &&
+               strcmp(mode, "seq_u8")  != 0) {
+        if (pid == 0) printf("Modo no válido\n");
+        MPI_Finalize(); return 1;
     }
 
-    if ((strcmp(mode, "seq") == 0 || strcmp(mode, "omp") == 0) && pMPI_actual != 1) {
-        if (pid == 0) printf("Ejecutar con: mpirun -np 1 %s ...\n", argv[0]); // seq/omp requieren 1 proceso
+    int es_secuencial = (strcmp(mode, "seq")    == 0 ||
+                         strcmp(mode, "omp")    == 0 ||
+                         strcmp(mode, "seq_u2") == 0 ||
+                         strcmp(mode, "seq_u4") == 0 ||
+                         strcmp(mode, "seq_u8") == 0);
+
+    if (es_secuencial && pMPI_actual != 1) {
+        if (pid == 0) printf("Ejecutar con: mpirun -np 1 %s ...\n", argv[0]);
         MPI_Finalize(); return 1;
     }
     if ((strcmp(mode, "mpi") == 0 || strcmp(mode, "hybrid") == 0) && pMPI_actual != pMPI) {
-        if (pid == 0) printf("Ejecutar con: mpirun -np %d %s ...\n", pMPI, argv[0]); // Coherencia
+        if (pid == 0) printf("Ejecutar con: mpirun -np %d %s ...\n", pMPI, argv[0]);
         MPI_Finalize(); return 1;
     }
-    if (N % pMPI != 0) {                                             // Reparto debe ser exacto
-        if (pid == 0) printf("N debe ser divisible por pMPI\n");     // Aviso
+    if (N % pMPI != 0) {
+        if (pid == 0) printf("N debe ser divisible por pMPI\n");
         MPI_Finalize(); return 1;
     }
 
-    TypeVector *init_full = NULL, *result_sec = NULL, *result_par = NULL; // Buffers globales
-    if (pid == 0) {                                                  // Solo root reserva
-        init_full  = (TypeVector*)malloc(N * sizeof(TypeVector));    // Vector inicial
-        result_sec = (TypeVector*)malloc(N * sizeof(TypeVector));    // Resultado secuencial
-        result_par = (TypeVector*)malloc(N * sizeof(TypeVector));    // Resultado paralelo
-        srand(0);                                                    // Semilla fija → reproducibilidad
-        init_vector(init_full, N);                                   // Inicializa con random [1,N]
+    TypeVector *init_full = NULL, *result_sec = NULL, *result_par = NULL;
+    if (pid == 0) {
+        init_full  = (TypeVector*)malloc(N * sizeof(TypeVector));
+        result_sec = (TypeVector*)malloc(N * sizeof(TypeVector));
+        result_par = (TypeVector*)malloc(N * sizeof(TypeVector));
+        srand(0);
+        init_vector(init_full, N);
     }
 
-    double t_sec = 0.0, t_par = 0.0;                                 // Tiempos mínimos
+    double t_sec = 0.0, t_par = 0.0;
 
-    /* -------- Secuencial (solo root) -------- */
-    if (pid == 0) {                                                  // Solo proceso 0
-        double min_t = 1e30;                                         // Mínimo inicial muy grande
-        for (int rep = 0; rep < NUM_REPET; ++rep) {                  // NUM_REPET ejecuciones
-            double start = MPI_Wtime();                              // Inicio cronómetro
-            run_seq_vector(init_full, result_sec, N, N_ITER);        // Ejecuta secuencial
-            double end = MPI_Wtime();                                // Fin cronómetro
-            double t = end - start;                                  // Duración
-            if (t < min_t) min_t = t;                                // Guarda mínimo
+    /* -------- Secuencial base (siempre se mide: es el baseline) -------- */
+    if (pid == 0) {
+        double min_t = 1e30;
+        for (int rep = 0; rep < NUM_REPET; ++rep) {
+            double start = MPI_Wtime();
+            run_seq_vector(init_full, result_sec, N, N_ITER);
+            double end = MPI_Wtime();
+            double t = end - start;
+            if (t < min_t) min_t = t;
         }
-        t_sec = min_t;                                               // Tiempo secuencial mínimo
+        t_sec = min_t;
     }
-    MPI_Barrier(MPI_COMM_WORLD);                                     // Sincroniza todos los procesos
+    MPI_Barrier(MPI_COMM_WORLD);
 
-    /* -------- Paralelo según modo -------- */
-    if (strcmp(mode, "omp") == 0) {                                  // OpenMP
-        double min_t = 1e30;                                         // Mínimo
-        for (int rep = 0; rep < NUM_REPET; ++rep) {                  // Repeticiones
-            double start = MPI_Wtime();                              // Inicio
-            run_omp_vector(init_full, result_par, N, N_ITER, pOMP);  // Ejecuta OpenMP
-            double end = MPI_Wtime();                                // Fin
-            double t = end - start;                                  // Duración
-            if (t < min_t) min_t = t;                                // Mínimo
+    /* -------- Versión pedida -------- */
+    if (strcmp(mode, "omp") == 0) {
+        double min_t = 1e30;
+        for (int rep = 0; rep < NUM_REPET; ++rep) {
+            double start = MPI_Wtime();
+            run_omp_vector(init_full, result_par, N, N_ITER, pOMP);
+            double end = MPI_Wtime();
+            double t = end - start;
+            if (t < min_t) min_t = t;
         }
-        t_par = min_t;                                               // Tiempo paralelo
-    } else if (strcmp(mode, "mpi") == 0) {                           // MPI
-        double min_t = 1e30;                                         // Mínimo
-        int n_local = N / pMPI;                                      // Elementos por proceso
-        for (int rep = 0; rep < NUM_REPET; ++rep) {                  // Repeticiones
-            MPI_Barrier(MPI_COMM_WORLD);                             // Sincroniza antes de medir
-            double start = MPI_Wtime();                              // Inicio
-            run_mpi_vector(init_full, result_par, N, N_ITER, pid, pMPI, n_local); // Ejecuta MPI
-            double end = MPI_Wtime();                                // Fin
-            if (pid == 0) {                                          // Solo root actualiza
-                double t = end - start;                              // Duración
-                if (t < min_t) min_t = t;                            // Mínimo
+        t_par = min_t;
+    } else if (strcmp(mode, "mpi") == 0) {
+        double min_t = 1e30;
+        int n_local = N / pMPI;
+        for (int rep = 0; rep < NUM_REPET; ++rep) {
+            MPI_Barrier(MPI_COMM_WORLD);
+            double start = MPI_Wtime();
+            run_mpi_vector(init_full, result_par, N, N_ITER, pid, pMPI, n_local);
+            double end = MPI_Wtime();
+            if (pid == 0) {
+                double t = end - start;
+                if (t < min_t) min_t = t;
             }
-            MPI_Barrier(MPI_COMM_WORLD);                             // Sincroniza tras medir
+            MPI_Barrier(MPI_COMM_WORLD);
         }
-        if (pid == 0) t_par = min_t;                                 // Guarda tiempo
-    } else if (strcmp(mode, "hybrid") == 0) {                        // Híbrido
-        double min_t = 1e30;                                         // Mínimo
-        int n_local = N / pMPI;                                      // Elementos por proceso
-        for (int rep = 0; rep < NUM_REPET; ++rep) {                  // Repeticiones
-            MPI_Barrier(MPI_COMM_WORLD);                             // Sincroniza
-            double start = MPI_Wtime();                              // Inicio
+        if (pid == 0) t_par = min_t;
+    } else if (strcmp(mode, "hybrid") == 0) {
+        double min_t = 1e30;
+        int n_local = N / pMPI;
+        for (int rep = 0; rep < NUM_REPET; ++rep) {
+            MPI_Barrier(MPI_COMM_WORLD);
+            double start = MPI_Wtime();
             run_hybrid_vector(init_full, result_par, N, N_ITER,
-                              pid, pMPI, n_local, pOMP);             // Ejecuta híbrido
-            double end = MPI_Wtime();                                // Fin
-            if (pid == 0) {                                          // Solo root
-                double t = end - start;                              // Duración
-                if (t < min_t) min_t = t;                            // Mínimo
+                              pid, pMPI, n_local, pOMP);
+            double end = MPI_Wtime();
+            if (pid == 0) {
+                double t = end - start;
+                if (t < min_t) min_t = t;
             }
-            MPI_Barrier(MPI_COMM_WORLD);                             // Sincroniza
+            MPI_Barrier(MPI_COMM_WORLD);
         }
-        if (pid == 0) t_par = min_t;                                 // Guarda tiempo
-    } else {                                                         // Modo seq
+        if (pid == 0) t_par = min_t;
+    } else if (strcmp(mode, "seq_u2") == 0) {
         if (pid == 0) {
-            t_par = t_sec;                                           // Mismo tiempo
-            memcpy(result_par, result_sec, N * sizeof(TypeVector));  // Mismo resultado
+            double min_t = 1e30;
+            for (int rep = 0; rep < NUM_REPET; ++rep) {
+                double start = MPI_Wtime();
+                run_seq_vector_unroll2(init_full, result_par, N, N_ITER);
+                double end = MPI_Wtime();
+                double t = end - start;
+                if (t < min_t) min_t = t;
+            }
+            t_par = min_t;
+        }
+    } else if (strcmp(mode, "seq_u4") == 0) {
+        if (pid == 0) {
+            double min_t = 1e30;
+            for (int rep = 0; rep < NUM_REPET; ++rep) {
+                double start = MPI_Wtime();
+                run_seq_vector_unroll4(init_full, result_par, N, N_ITER);
+                double end = MPI_Wtime();
+                double t = end - start;
+                if (t < min_t) min_t = t;
+            }
+            t_par = min_t;
+        }
+    } else if (strcmp(mode, "seq_u8") == 0) {
+        if (pid == 0) {
+            double min_t = 1e30;
+            for (int rep = 0; rep < NUM_REPET; ++rep) {
+                double start = MPI_Wtime();
+                run_seq_vector_unroll8(init_full, result_par, N, N_ITER);
+                double end = MPI_Wtime();
+                double t = end - start;
+                if (t < min_t) min_t = t;
+            }
+            t_par = min_t;
+        }
+    } else { // seq
+        if (pid == 0) {
+            t_par = t_sec;
+            memcpy(result_par, result_sec, N * sizeof(TypeVector));
         }
     }
 
     /* -------- Resultados -------- */
-    if (pid == 0) {                                                  // Solo root imprime
-        double err = max_rel_error_vector(result_sec, result_par, N); // Error relativo máximo
-        double speedup = t_sec / t_par;                              // Aceleración
-        double efficiency = speedup / (pMPI * pOMP);                 // Eficiencia vs ideal
+    if (pid == 0) {
+        double err = max_rel_error_vector(result_sec, result_par, N);
+        double speedup = t_sec / t_par;
+        double efficiency = speedup / (pMPI * pOMP);
 
-        printf("Modo: %s\n", mode);                                  // Modo ejecutado
-        printf("N=%d, N_ITER=%d, pMPI=%d, pOMP=%d\n", N, N_ITER, pMPI, pOMP); // Parámetros
-        printf("Tiempo secuencial: %.6f s\n", t_sec);                // Tiempo sec.
-        printf("Tiempo paralelo:   %.6f s\n", t_par);                // Tiempo par.
-        printf("Speedup: %.6f\n", speedup);                          // Aceleración
-        printf("Eficiencia: %.6f\n", efficiency);                    // Eficiencia
-        printf("Error relativo max: %.6e\n", err);                   // Error
-        if (err > 1e-4) printf("*** ERROR EN RESULTADOS ***\n");     // Comprobación exigida
+        printf("Modo: %s\n", mode);
+        printf("N=%d, N_ITER=%d, pMPI=%d, pOMP=%d\n", N, N_ITER, pMPI, pOMP);
+        printf("Tiempo secuencial: %.6f s\n", t_sec);
+        printf("Tiempo paralelo:   %.6f s\n", t_par);
+        printf("Speedup: %.6f\n", speedup);
+        printf("Eficiencia: %.6f\n", efficiency);
+        printf("Error relativo max: %.6e\n", err);
+        if (err > 1e-4) printf("*** ERROR EN RESULTADOS ***\n");
 
-        free(init_full);                                             // Libera
-        free(result_sec);                                            // Libera
-        free(result_par);                                            // Libera
+        free(init_full);
+        free(result_sec);
+        free(result_par);
     }
 
-    MPI_Finalize();                                                  // Finaliza MPI
-    return 0;                                                        // Salida correcta
+    MPI_Finalize();
+    return 0;
 }

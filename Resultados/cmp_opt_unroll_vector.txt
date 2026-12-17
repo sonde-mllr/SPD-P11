@@ -1,0 +1,64 @@
+============================================================
+ Barrido desenrollado: ./Ejecutables/vector_heat  (N=720720, N_ITER=100)
+============================================================
+>>> ./Ejecutables/vector_heat seq 720720 100
+Modo: seq
+N=720720, N_ITER=100, pMPI=1, pOMP=1
+Tiempo secuencial: 0.083111 s
+Tiempo paralelo:   0.083111 s
+Speedup: 1.000000
+Eficiencia: 1.000000
+Error relativo max: 0.000000e+00
+>>> t_seq (baseline) = 0.083111 s
+
+>>> ./Ejecutables/vector_heat seq_u2 720720 100
+Modo: seq_u2
+N=720720, N_ITER=100, pMPI=1, pOMP=1
+Tiempo secuencial: 0.084649 s
+Tiempo paralelo:   0.086230 s
+Speedup: 0.981667
+Eficiencia: 0.981667
+Error relativo max: 0.000000e+00
+
+>>> ./Ejecutables/vector_heat seq_u4 720720 100
+Modo: seq_u4
+N=720720, N_ITER=100, pMPI=1, pOMP=1
+Tiempo secuencial: 0.087192 s
+Tiempo paralelo:   0.079053 s
+Speedup: 1.102963
+Eficiencia: 1.102963
+Error relativo max: 0.000000e+00
+
+>>> ./Ejecutables/vector_heat seq_u8 720720 100
+Modo: seq_u8
+N=720720, N_ITER=100, pMPI=1, pOMP=1
+Tiempo secuencial: 0.077842 s
+Tiempo paralelo:   0.075709 s
+Speedup: 1.028176
+Eficiencia: 1.028176
+Error relativo max: 0.000000e+00
+
+============================================================
+ COMPARACIÓN DE DESENROLLADO (N=720720, N_ITER=100)
+============================================================
+
+Modo       t_base(s)      t_modo(s)      Speedup      Ahorro(%)    Error     
+----       --------       --------       -------      ---------    -----     
+seq        0.083111       0.083111       1.000000     0.00         0.000000e+00
+seq_u4     0.083111       0.079053       1.102963     4.88         0.000000e+00
+seq_u8     0.083111       0.075709       1.028176     8.91         0.000000e+00
+seq_u2     0.083111       0.086230       0.981667     -3.75        0.000000e+00
+
+============================================================
+ MEJOR DESENROLLADO
+============================================================
+Modo            : seq_u4
+t_base          : 0.083111 s
+t_modo          : 0.079053 s
+Speedup vs seq  : 1.102963
+Ahorro          : 4.88%
+Error relativo  : 0.000000e+00
+
+Comando para reproducir la ganadora:
+  mpirun -np 1 ./Ejecutables/vector_heat seq_u4 720720 100
+

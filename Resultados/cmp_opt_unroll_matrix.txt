@@ -1,0 +1,64 @@
+============================================================
+ Barrido desenrollado: ./Ejecutables/matrix_heat  (N=1000, N_ITER=50)
+============================================================
+>>> ./Ejecutables/matrix_heat seq 1000 50
+Modo: seq
+N=1000, N_ITER=50, pMPI=1, pOMP=1
+Tiempo secuencial: 0.071808 s
+Tiempo paralelo:   0.071808 s
+Speedup: 1.000000
+Eficiencia: 1.000000
+Error relativo max: 0.000000e+00
+>>> t_seq (baseline) = 0.071808 s
+
+>>> ./Ejecutables/matrix_heat seq_u2 1000 50
+Modo: seq_u2
+N=1000, N_ITER=50, pMPI=1, pOMP=1
+Tiempo secuencial: 0.063634 s
+Tiempo paralelo:   0.062684 s
+Speedup: 1.015156
+Eficiencia: 1.015156
+Error relativo max: 0.000000e+00
+
+>>> ./Ejecutables/matrix_heat seq_u4 1000 50
+Modo: seq_u4
+N=1000, N_ITER=50, pMPI=1, pOMP=1
+Tiempo secuencial: 0.063197 s
+Tiempo paralelo:   0.062493 s
+Speedup: 1.011267
+Eficiencia: 1.011267
+Error relativo max: 0.000000e+00
+
+>>> ./Ejecutables/matrix_heat seq_u8 1000 50
+Modo: seq_u8
+N=1000, N_ITER=50, pMPI=1, pOMP=1
+Tiempo secuencial: 0.063035 s
+Tiempo paralelo:   0.061560 s
+Speedup: 1.023972
+Eficiencia: 1.023972
+Error relativo max: 0.000000e+00
+
+============================================================
+ COMPARACIÓN DE DESENROLLADO (N=1000, N_ITER=50)
+============================================================
+
+Modo       t_base(s)      t_modo(s)      Speedup      Ahorro(%)    Error     
+----       --------       --------       -------      ---------    -----     
+seq        0.071808       0.071808       1.000000     0.00         0.000000e+00
+seq_u8     0.071808       0.061560       1.023972     14.27        0.000000e+00
+seq_u2     0.071808       0.062684       1.015156     12.71        0.000000e+00
+seq_u4     0.071808       0.062493       1.011267     12.97        0.000000e+00
+
+============================================================
+ MEJOR DESENROLLADO
+============================================================
+Modo            : seq_u8
+t_base          : 0.071808 s
+t_modo          : 0.061560 s
+Speedup vs seq  : 1.023972
+Ahorro          : 14.27%
+Error relativo  : 0.000000e+00
+
+Comando para reproducir la ganadora:
+  mpirun -np 1 ./Ejecutables/matrix_heat seq_u8 1000 50
+
