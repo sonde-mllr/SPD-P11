@@ -1,22 +1,23 @@
 #!/bin/bash
 # ============================================================
-# Barrido completo para MATRIZ: seq, omp, mpi, hybrid.
+# Barrido completo de matrix_heat: seq, omp, mpi, hybrid.
 # Muestra mejor config por modo y mejor global.
 #
 # Uso:
-#   ./barrido_todo_matrix.sh ./matrix_heat 1000 50
-#   ./barrido_todo_matrix.sh ./matrix_heat 2000 30
+#   ./run_cmp_matrix.sh [PROG] [N] [N_ITER]
 #
 # Nota: N es la dimensión de la matriz NxN. Debe ser divisible
-# por pMPI (reparto por bloques de filas). N=1000 es divisible
-# por 1,2,4,8; N=1024 también; N=2000 también.
+# por pMPI. N=1000 es divisible por 1,2,4,8; 512/1024/2000 también.
+#
+# Ejemplo:
+#   ./run_cmp_matrix.sh ./Ejecutables/matrix_heat 1000 50 \
+#       | tee ./Resultados/cmp_matrix_out.txt
 # ============================================================
 
 PROG="${1:-./Ejecutables/matrix_heat}"
 N="${2:-1000}"
 IT="${3:-50}"
 
-# Colores solo si stdout es un terminal (evita escapes ANSI en ficheros)
 if [ -t 1 ]; then
     GRN='\033[0;32m'; YLW='\033[1;33m'; CYN='\033[0;36m'; RED='\033[0;31m'; NC='\033[0m'
 else
@@ -25,9 +26,10 @@ fi
 
 [ -x "$PROG" ] || { echo -e "${RED}ERROR:${NC} no es ejecutable: $PROG"; exit 1; }
 
-PHYS_CORES=4     # Ryzen 3 3100: 4 núcleos físicos / 8 hilos lógicos
+mkdir -p ./Resultados
 
-# Validación: N debe ser divisible por los pMPI que probamos (1,2,4,8)
+PHYS_CORES=4
+
 for P in 1 2 4 8; do
     if [ $((N % P)) -ne 0 ]; then
         echo -e "${RED}ERROR:${NC} N=$N no es divisible por pMPI=$P."
@@ -40,25 +42,22 @@ TMP_SEQ=$(mktemp); TMP_OMP=$(mktemp); TMP_MPI=$(mktemp); TMP_HYB=$(mktemp)
 trap "rm -f $TMP_SEQ $TMP_OMP $TMP_MPI $TMP_HYB" EXIT
 
 # ------------------------------------------------------------
-# 1) SECUENCIAL (baseline canónico)
+# 1) Baseline secuencial (sin desenrollar)
 # ------------------------------------------------------------
-echo -e "${CYN}============================================================${NC}"
-echo -e "${CYN} 1) SECUENCIAL (baseline) — MATRIZ ${N}x${N}, IT=${IT}${NC}"
-echo -e "${CYN}============================================================${NC}"
+if [ -n "$BASELINE_SEQ" ]; then
+    T_BASE="$BASELINE_SEQ"
+    echo -e "${YLW}>>> Using EXTERNAL baseline (BASELINE_SEQ): $T_BASE s${NC}"
+    echo -e "${YLW}>>> (measured once by run_all.sh — consistent across barridos)${NC}"
+else
+    echo -e "${YLW}>>> $PROG seq $N $IT${NC}"
+    OUT=$(mpirun -np 1 "$PROG" seq "$N" "$IT" 2>&1)
+    echo "$OUT"
+    T_BASE=$(echo "$OUT" | grep -E "^Tiempo secuencial:" | awk '{print $3}')
+    [ -z "$T_BASE" ] && { echo -e "${RED}ERROR: no se pudo parsear el tiempo base${NC}"; exit 1; }
+fi
 
-SEQ_OUT=$(mpirun -np 1 "$PROG" seq "$N" "$IT" 2>&1)
-echo "$SEQ_OUT"
+echo -e "${YLW}>>> t_seq (baseline) = $T_BASE s${NC}"
 
-T_SEQ=$(echo "$SEQ_OUT" | grep -E "^Tiempo secuencial:" | awk '{print $3}')
-[ -z "$T_SEQ" ] && { echo -e "${RED}ERROR: no se pudo parsear t_seq${NC}"; exit 1; }
-
-echo ""
-echo -e "${YLW}>>> t_seq (baseline) = $T_SEQ s${NC}"
-echo "1 1 1 $T_SEQ 1.000000 1.000000 0.0" > "$TMP_SEQ"
-
-# ------------------------------------------------------------
-# Función auxiliar: ejecuta una configuración y devuelve
-# la línea "P T TOTAL TPAR SPEEDUP EFF ERR".
 # ------------------------------------------------------------
 run_cfg() {
     local mode="$1" P="$2" T="$3"
@@ -87,7 +86,7 @@ run_cfg() {
 }
 
 # ------------------------------------------------------------
-# 2) OPENMP: 1 proceso, hilos = 1, 2, 4, 8
+# 2) OPENMP
 # ------------------------------------------------------------
 echo ""
 echo -e "${CYN}============================================================${NC}"
@@ -102,7 +101,7 @@ for T in 1 2 4 8; do
 done
 
 # ------------------------------------------------------------
-# 3) MPI: pMPI = 1, 2, 4, 8 (oversubscribe si P > 4)
+# 3) MPI
 # ------------------------------------------------------------
 echo ""
 echo -e "${CYN}============================================================${NC}"
@@ -119,7 +118,7 @@ for P in 1 2 4 8; do
 done
 
 # ------------------------------------------------------------
-# 4) HYBRID: combinaciones pMPI × pOMP
+# 4) HYBRID
 # ------------------------------------------------------------
 echo ""
 echo -e "${CYN}============================================================${NC}"
@@ -139,7 +138,7 @@ for cfg in "${HYB_CFGS[@]}"; do
 done
 
 # ------------------------------------------------------------
-# 5) TABLAS DETALLADAS POR MODO
+# 5) TABLAS DETALLADAS
 # ------------------------------------------------------------
 echo ""
 echo -e "${GRN}============================================================${NC}"
@@ -166,7 +165,7 @@ show_table "MPI"        "$TMP_MPI"
 show_table "HYBRID"     "$TMP_HYB"
 
 # ------------------------------------------------------------
-# 6) MEJOR DE CADA MODO
+# 6) MEJOR POR MODO
 # ------------------------------------------------------------
 echo ""
 echo -e "${GRN}============================================================${NC}"

@@ -1,19 +1,30 @@
 #!/bin/bash
 # ============================================================
-# Barrido completo: seq, omp, mpi, hybrid.
+# Barrido completo de vector_heat: seq, omp, mpi, hybrid.
 # Muestra mejor config por modo y mejor global.
+#
 # Uso:
-#   ./barrido_todo.sh ./vector_heat 720720 100
-#   ./barrido_todo.sh ./matrix_heat 1000   50
+#   ./run_cmp_vector.sh [PROG] [N] [N_ITER]
+#
+# Ejemplo:
+#   ./run_cmp_vector.sh ./Ejecutables/vector_heat 720720 100 \
+#       | tee ./Resultados/cmp_vector_out.txt
 # ============================================================
 
 PROG="${1:-./Ejecutables/vector_heat}"
 N="${2:-720720}"
 IT="${3:-100}"
 
-GRN='\033[0;32m'; YLW='\033[1;33m'; CYN='\033[0;36m'; RED='\033[0;31m'; NC='\033[0m'
+# Colores solo si stdout es terminal (evita ANSI al redirigir)
+if [ -t 1 ]; then
+    GRN='\033[0;32m'; YLW='\033[1;33m'; CYN='\033[0;36m'; RED='\033[0;31m'; NC='\033[0m'
+else
+    GRN=''; YLW=''; CYN=''; RED=''; NC=''
+fi
 
 [ -x "$PROG" ] || { echo -e "${RED}ERROR:${NC} no es ejecutable: $PROG"; exit 1; }
+
+mkdir -p ./Resultados
 
 PHYS_CORES=4     # Ryzen 3 3100: 4 núcleos físicos / 8 hilos lógicos
 
@@ -27,11 +38,16 @@ echo -e "${CYN}============================================================${NC}
 echo -e "${CYN} 1) SECUENCIAL (baseline)${NC}"
 echo -e "${CYN}============================================================${NC}"
 
-SEQ_OUT=$(mpirun -np 1 "$PROG" seq "$N" "$IT" 2>&1)
-echo "$SEQ_OUT"
-
-T_SEQ=$(echo "$SEQ_OUT" | grep -E "^Tiempo secuencial:" | awk '{print $3}')
-[ -z "$T_SEQ" ] && { echo -e "${RED}ERROR: no se pudo parsear t_seq${NC}"; exit 1; }
+if [ -n "$BASELINE_SEQ" ]; then
+    T_SEQ="$BASELINE_SEQ"
+    echo -e "${YLW}>>> Using EXTERNAL baseline (BASELINE_SEQ): $T_SEQ s${NC}"
+    echo -e "${YLW}>>> (measured once by run_all.sh — consistent across barridos)${NC}"
+else
+    SEQ_OUT=$(mpirun -np 1 "$PROG" seq "$N" "$IT" 2>&1)
+    echo "$SEQ_OUT"
+    T_SEQ=$(echo "$SEQ_OUT" | grep -E "^Tiempo secuencial:" | awk '{print $3}')
+    [ -z "$T_SEQ" ] && { echo -e "${RED}ERROR: no se pudo parsear t_seq${NC}"; exit 1; }
+fi
 
 echo ""
 echo -e "${YLW}>>> t_seq (baseline) = $T_SEQ s${NC}"
@@ -39,18 +55,17 @@ echo "1 1 1 $T_SEQ 1.000000 1.000000 0.0" > "$TMP_SEQ"
 
 # ------------------------------------------------------------
 # Función auxiliar: ejecuta una configuración y devuelve
-# la línea "P T TOTAL TPAR SPEEDUP EFF ERR".
+# "P T TOTAL TPAR SPEEDUP EFF ERR"
 # ------------------------------------------------------------
 run_cfg() {
     local mode="$1" P="$2" T="$3"
     local OV=""
-    # oversubscribe solo si hace falta (más procesos que núcleos físicos)
     [ "$P" -gt "$PHYS_CORES" ] && OV="--oversubscribe"
 
     local OUT
     case "$mode" in
-        omp)    OUT=$(mpirun -np 1 "$PROG" omp    "$N" "$IT" "$T"          2>&1) ;;
-        mpi)    OUT=$(mpirun $OV -np "$P" "$PROG" mpi    "$N" "$IT" "$P"    2>&1) ;;
+        omp)    OUT=$(mpirun -np 1 "$PROG" omp    "$N" "$IT" "$T"            2>&1) ;;
+        mpi)    OUT=$(mpirun $OV -np "$P" "$PROG" mpi    "$N" "$IT" "$P"      2>&1) ;;
         hybrid) OUT=$(mpirun $OV -np "$P" "$PROG" hybrid "$N" "$IT" "$P" "$T" 2>&1) ;;
         *) return 1 ;;
     esac
@@ -69,7 +84,7 @@ run_cfg() {
 }
 
 # ------------------------------------------------------------
-# 2) OPENMP: 1 proceso, hilos = 1, 2, 4, 8
+# 2) OPENMP
 # ------------------------------------------------------------
 echo ""
 echo -e "${CYN}============================================================${NC}"
@@ -84,7 +99,7 @@ for T in 1 2 4 8; do
 done
 
 # ------------------------------------------------------------
-# 3) MPI: pMPI = 1, 2, 4, 8 (oversubscribe si P > 4)
+# 3) MPI
 # ------------------------------------------------------------
 echo ""
 echo -e "${CYN}============================================================${NC}"
@@ -101,7 +116,7 @@ for P in 1 2 4 8; do
 done
 
 # ------------------------------------------------------------
-# 4) HYBRID: combinaciones pMPI × pOMP
+# 4) HYBRID
 # ------------------------------------------------------------
 echo ""
 echo -e "${CYN}============================================================${NC}"

@@ -12,7 +12,7 @@
 #include <mpi.h>        // MPI_Init, MPI_Scatter, MPI_Wtime...
 #include <omp.h>        // omp_set_num_threads
 
-#define NUM_REPET 5     // Nº de repeticiones para quedarnos con el mínimo tiempo
+#define NUM_REPET 20     // Nº de repeticiones para quedarnos con el mínimo tiempo
 
 typedef double TypeVector;  // Tipo de los elementos del vector.
                             // Si se quiere int32: cambiar a 'int' y usar MPI_INT.

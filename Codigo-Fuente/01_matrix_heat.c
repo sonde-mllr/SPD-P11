@@ -13,7 +13,7 @@
 #include <mpi.h>        // MPI
 #include <omp.h>        // OpenMP
 
-#define NUM_REPET 5     // Repeticiones para el tiempo mínimo
+#define NUM_REPET 20     // Repeticiones para el tiempo mínimo
 typedef double TypeVector;  // Tipo de elemento (cambiar a int + MPI_INT para int32)
 
 /* ------------------------------------------------------------

@@ -4,38 +4,38 @@
 >>> ./Ejecutables/vector_heat seq 720720 100
 Modo: seq
 N=720720, N_ITER=100, pMPI=1, pOMP=1
-Tiempo secuencial: 0.083111 s
-Tiempo paralelo:   0.083111 s
+Tiempo secuencial: 0.081140 s
+Tiempo paralelo:   0.081140 s
 Speedup: 1.000000
 Eficiencia: 1.000000
 Error relativo max: 0.000000e+00
->>> t_seq (baseline) = 0.083111 s
+>>> t_seq (baseline) = 0.081140 s
 
 >>> ./Ejecutables/vector_heat seq_u2 720720 100
 Modo: seq_u2
 N=720720, N_ITER=100, pMPI=1, pOMP=1
-Tiempo secuencial: 0.084649 s
-Tiempo paralelo:   0.086230 s
-Speedup: 0.981667
-Eficiencia: 0.981667
+Tiempo secuencial: 0.080201 s
+Tiempo paralelo:   0.076308 s
+Speedup: 1.051006
+Eficiencia: 1.051006
 Error relativo max: 0.000000e+00
 
 >>> ./Ejecutables/vector_heat seq_u4 720720 100
 Modo: seq_u4
 N=720720, N_ITER=100, pMPI=1, pOMP=1
-Tiempo secuencial: 0.087192 s
-Tiempo paralelo:   0.079053 s
-Speedup: 1.102963
-Eficiencia: 1.102963
+Tiempo secuencial: 0.078006 s
+Tiempo paralelo:   0.071852 s
+Speedup: 1.085654
+Eficiencia: 1.085654
 Error relativo max: 0.000000e+00
 
 >>> ./Ejecutables/vector_heat seq_u8 720720 100
 Modo: seq_u8
 N=720720, N_ITER=100, pMPI=1, pOMP=1
-Tiempo secuencial: 0.077842 s
-Tiempo paralelo:   0.075709 s
-Speedup: 1.028176
-Eficiencia: 1.028176
+Tiempo secuencial: 0.076875 s
+Tiempo paralelo:   0.071994 s
+Speedup: 1.067795
+Eficiencia: 1.067795
 Error relativo max: 0.000000e+00
 
 ============================================================
@@ -44,19 +44,19 @@ Error relativo max: 0.000000e+00
 
 Modo       t_base(s)      t_modo(s)      Speedup      Ahorro(%)    Error     
 ----       --------       --------       -------      ---------    -----     
-seq        0.083111       0.083111       1.000000     0.00         0.000000e+00
-seq_u4     0.083111       0.079053       1.102963     4.88         0.000000e+00
-seq_u8     0.083111       0.075709       1.028176     8.91         0.000000e+00
-seq_u2     0.083111       0.086230       0.981667     -3.75        0.000000e+00
+seq        0.081140       0.081140       1.000000     0.00         0.000000e+00
+seq_u4     0.081140       0.071852       1.129266     11.45        0.000000e+00
+seq_u8     0.081140       0.071994       1.127038     11.27        0.000000e+00
+seq_u2     0.081140       0.076308       1.063322     5.96         0.000000e+00
 
 ============================================================
  MEJOR DESENROLLADO
 ============================================================
 Modo            : seq_u4
-t_base          : 0.083111 s
-t_modo          : 0.079053 s
-Speedup vs seq  : 1.102963
-Ahorro          : 4.88%
+t_base          : 0.081140 s
+t_modo          : 0.071852 s
+Speedup vs seq  : 1.129266
+Ahorro          : 11.45%
 Error relativo  : 0.000000e+00
 
 Comando para reproducir la ganadora:
