@@ -1,34 +1,46 @@
 # Práctica 11 — SPD 3º GIC (V 12:40): Ecuación del Calor con OpenMP y MPI
 
-Este repositorio contiene el material, código fuente y documentación para el desarrollo y defensa de la práctica **P11 (V 12:40)** de Sistemas Paralelos y Distribuidos: resolución simplificada de la ecuación del calor sobre un vector 1D y una matriz cuadrada N×N, usando versiones secuencial, OpenMP, MPI y MPI+OpenMP.
+Este repositorio contiene el material, código fuente, scripts de automatización y documentación para el desarrollo y defensa de la práctica **P11 (V 12:40)** de Sistemas Paralelos y Distribuidos: resolución simplificada de la ecuación del calor sobre un vector 1D y una matriz cuadrada N×N.
+
+Se incluyen versiones **secuencial**, **OpenMP**, **MPI**, **híbrida (MPI+OpenMP)** y versiones optimizadas mediante **desenrollado de bucles (unroll 2, 4 y 8)** tanto en secuencial (`seq_u2`, `seq_u4`, `seq_u8`) como en las versiones paralelas (`mpi_u4`, `hybrid_u4`).
 
 ---
 
 ## 1. Archivos incluidos y contenido de cada uno
 
-| Archivo | Descripción |
+| Archivo / Carpeta | Descripción |
 |---|---|
-| `10_Primer_Prompt.md` | Primer prompt enviado a la IA (DeepSeek) con los requisitos iniciales del enunciado de la práctica y las condiciones de simplificación. |
-| `11_Codigo_Fuente.md` | Nota introductoria que indica dónde se encuentra el código fuente definitivo generado y optimizado. |
+| `10_Primer_Prompt.md` | Primer prompt enviado a la IA (DeepSeek) con los requisitos iniciales de la práctica y las condiciones de simplificación. |
+| `11_Codigo_Fuente.md` | Documentación del código fuente definitivo generado y optimizado. |
 | `12_Instrucciones_de_Compilación.md` | Guía de compilación con `mpicc`, explicación detallada de cada flag (`-O3`, `-fopenmp`, `-fno-tree-vectorize`, `-lm`) y órdenes de compilación. |
-| `13_Instrucciones_de_Ejecución.md` | **Guía de ejecución (parte 1):** parámetros de `mpirun`, argumentos de `matrix_heat` y `vector_heat` (`modo`, `N`, `N_ITER`, `pMPI`, `pOMP`), uso de `--oversubscribe` y reglas del Ryzen 3 3100. Incluye además la guía específica para `matrix_heat`. |
-| `13_Instrucciones_de_Ejecución_Vector.md` | **Guía de ejecución (parte 2):** equivalente a la anterior pero centrada en `vector_heat` (vector 1D de `N` elementos, halos de 1 celda, ejemplos con `720720`). |
-| `14_Extra.md` | **Extra:** información sobre los scripts de comparación automática `run_cmp_vector.sh` y `run_cmp_matrix.sh`. |
-| `Codigo-Fuente/00_vector_heat.c` | Código C completo de la ecuación del calor sobre vector 1D: secuencial, OpenMP, MPI y híbrido. |
-| `Codigo-Fuente/01_matrix_heat.c` | Código C completo de la ecuación del calor sobre matriz N×N: secuencial, OpenMP, MPI y híbrido. |
+| `13_Instrucciones_de_Ejecución_Matrix.md` | Guía de ejecución de `matrix_heat`: parámetros de `mpirun`, argumentos (`modo`, `N`, `N_ITER`, `pMPI`, `pOMP`), uso de `--oversubscribe`, tamaños recomendados y reglas del Ryzen 3 3100. |
+| `14_Instrucciones_de_Ejecución_Vector.md` | Guía de ejecución de `vector_heat`: parámetros de `mpirun`, argumentos, particularidades del vector 1D, halos de 1 celda y ejemplos con `N=720720`. |
+| `15_Extra.md` | Información sobre los 7 scripts de barrido, el uso de `BASELINE_SEQ` para baseline consistente y el flujo de comparación de optimizaciones. |
+| `Codigo-Fuente/00_vector_heat.c` | Código C completo de la ecuación del calor sobre vector 1D: secuencial, desenrollados, OpenMP, MPI, híbrido y optimizaciones `mpi_u4` / `hybrid_u4`. |
+| `Codigo-Fuente/01_matrix_heat.c` | Código C completo de la ecuación del calor sobre matriz N×N: secuencial, desenrollados, OpenMP, MPI, híbrido y optimizaciones `mpi_u4` / `hybrid_u4`. |
 | `Ejecutables/vector_heat`, `Ejecutables/matrix_heat` | Binarios compilados listos para ejecutar. |
-| `run_cmp_vector.sh`, `run_cmp_matrix.sh` | Scripts automatizados para barrer configuraciones, medir tiempos, comprobar errores y calcular Speedup/Eficiencia. |
+| `Resultados/` | Salidas `.txt` de los barridos, `baseline.txt` y subcarpetas `opt/` y `multi/`. |
+| `run_all.sh` | Script maestro: mide el baseline canónico una vez por programa y ejecuta todos los barridos principales con un baseline consistente. |
+| `run_multi.sh` | Barrido multi-tamaño (4 tamaños por programa, cubriendo L2/L3/DRAM) para versiones regular y unroll. |
+| `run_cmp_vector.sh` | Barrido regular (`seq`, `omp`, `mpi`, `hybrid`) para `vector_heat`. |
+| `run_cmp_matrix.sh` | Barrido regular (`seq`, `omp`, `mpi`, `hybrid`) para `matrix_heat` (valida divisibilidad de `N` por 1, 2, 4, 8). |
+| `run_cmp_opt_unroll.sh` | Comparativa `seq` vs `seq_u2`, `seq_u4`, `seq_u8` (desenrollado secuencial). |
+| `run_cmp_opt_mpi_vector.sh` | Comparativa `mpi`/`hybrid` base vs `mpi_u4`/`hybrid_u4` en `vector_heat`. |
+| `run_cmp_opt_mpi_matrix.sh` | Comparativa `mpi`/`hybrid` base vs `mpi_u4`/`hybrid_u4` en `matrix_heat`. |
 
 ---
 
-## 2. Resumen de la aplicación
+## 2. Resumen de la aplicación y modos disponibles
 
-- **Vector (`00_vector_heat.c`)**: media ponderada `0.5*v[k] + 0.25*v[k+1] + 0.25*v[k-1]` durante `N_ITER` iteraciones, con bordes fijos.
-- **Matriz (`01_matrix_heat.c`)**: media de 5 puntos `0.2*(m[i][j] + m[i-1][j] + m[i+1][j] + m[i][j-1] + m[i][j+1])` sobre matriz `N×N` durante `N_ITER` iteraciones, con bordes fijos.
-- **Tipos probados**: `double` (por defecto en `typedef double TypeVector`; adaptable a `int32`).
-- **Modos**: `seq`, `omp`, `mpi`, `hybrid`.
-- **Validación**: error relativo máximo `< 1e-4` frente a la versión secuencial.
-- **Métricas**: repetición `NUM_REPET=5`, mínimo de tiempos, `Speedup = t_sec / t_par`, `Eficiencia = Speedup / (pMPI * pOMP)`.
+- **Vector (`00_vector_heat.c`)**: stencil 1D `0.5*v[k] + 0.25*v[k+1] + 0.25*v[k-1]` durante `N_ITER` iteraciones, con bordes fijos.
+- **Matriz (`01_matrix_heat.c`)**: stencil 2D `0.2*(m[i][j] + m[i-1][j] + m[i+1][j] + m[i][j-1] + m[i][j+1])` sobre matriz `N×N` durante `N_ITER` iteraciones, con bordes fijos.
+- **Tipos**: `double` por defecto (`typedef double TypeVector`; adaptable a `int32`).
+- **Modos disponibles**:
+  - Base: `seq`, `omp`, `mpi`, `hybrid`.
+  - Desenrollado secuencial: `seq_u2`, `seq_u4`, `seq_u8`.
+  - Desenrollado paralelo x4: `mpi_u4`, `hybrid_u4`.
+- **Validación**: error relativo máximo `< 1e-4` frente a la versión secuencial (se imprime `*** ERROR EN RESULTADOS ***` si se supera).
+- **Métricas**: `NUM_REPET=20` repeticiones por configuración (se toma el tiempo mínimo), `Speedup = t_sec / t_par`, `Eficiencia = Speedup / (pMPI * pOMP)`.
 
 ---
 
@@ -53,53 +65,64 @@ Detalle de parámetros en `12_Instrucciones_de_Compilación.md`.
 mpirun -np 1 ./Ejecutables/vector_heat seq 720720 100
 mpirun -np 1 ./Ejecutables/matrix_heat seq 1000 50
 
+# Desenrollado secuencial
+mpirun -np 1 ./Ejecutables/vector_heat seq_u4 720720 100
+mpirun -np 1 ./Ejecutables/matrix_heat seq_u4 1000 50
+
 # OpenMP
 mpirun -np 1 ./Ejecutables/vector_heat omp 720720 100 4
 
-# MPI
-mpirun -np 4 ./Ejecutables/vector_heat mpi 720720 100 4
+# MPI base y optimizado (unroll4)
+mpirun -np 4 ./Ejecutables/vector_heat mpi    720720 100 4
+mpirun -np 4 ./Ejecutables/vector_heat mpi_u4 720720 100 4
 
-# Híbrido (con --oversubscribe si -np > 4 núcleos físicos)
-mpirun --oversubscribe -np 8 ./Ejecutables/vector_heat hybrid 720720 100 8 1
+# Híbrido (con --oversubscribe si pMPI > 4 núcleos físicos)
+mpirun --oversubscribe -np 8 ./Ejecutables/vector_heat hybrid    720720 100 8 1
+mpirun --oversubscribe -np 8 ./Ejecutables/vector_heat hybrid_u4 720720 100 8 1
 ```
 
 Detalle completo en:
-- `13_Instrucciones_de_Ejecución.md` → parámetros generales de `mpirun` y guía de `matrix_heat`.
-- `13_Instrucciones_de_Ejecución_Vector.md` → guía específica de `vector_heat`.
+- `13_Instrucciones_de_Ejecución_Matrix.md` → guía específica de `matrix_heat`.
+- `14_Instrucciones_de_Ejecución_Vector.md` → guía específica de `vector_heat`.
 
 ---
 
-## 5. Scripts de comparación automática (`14_Extra.md`)
+## 5. Scripts de automatización y baseline consistente (`15_Extra.md`)
 
-Generados para ejecutar todas las variantes y comparar resultados:
+Para que todos los barridos sean comparables entre sí, los scripts usan la variable de entorno **`BASELINE_SEQ`**, que fija un único tiempo secuencial canónico por programa. El script maestro mide una vez el baseline de vector (`0.073587 s` para `N=720720, IT=100`) y de matriz (`0.058613 s` para `N=1000, IT=50`), los guarda en `Resultados/baseline.txt` y los pasa a todos los scripts.
 
 ```bash
-./run_cmp_vector.sh >> cmp_vector_out.txt
-./run_cmp_matrix.sh >> cmp_matrix_out.txt
+# 1) Barrido completo con baseline consistente
+./run_all.sh
+
+# 2) Comparativa de optimizaciones MPI/Híbrido con unroll4
+BASELINE_SEQ=0.073587 ./run_cmp_opt_mpi_vector.sh ./Ejecutables/vector_heat 720720 100 \
+    | tee ./Resultados/opt/cmp_opt_mpi_vector.txt
+
+BASELINE_SEQ=0.058613 ./run_cmp_opt_mpi_matrix.sh ./Ejecutables/matrix_heat 1000 50 \
+    | tee ./Resultados/opt/cmp_opt_mpi_matrix.txt
+
+# 3) Barrido multi-tamaño (L2 / L3 / DRAM)
+./run_multi.sh          # vector + matrix
+./run_multi.sh vector   # solo vector
+./run_multi.sh matrix   # solo matrix
 ```
 
-Ambos scripts calculan automáticamente la mejor configuración en función de la aceleración y eficiencia obtenidas.
-
-> **Nota:** estos scripts se hicieron **antes** de las versiones optimizadas. Se compararán aparte en la presentación (versión original vs. versión optimizada).
+Características de los scripts:
+- Colores ANSI solo si stdout es un terminal (`[ -t 1 ]`), evitando caracteres extra al redirigir con `| tee` o `>>`.
+- `--oversubscribe` automático cuando `pMPI > 4`.
+- Recalculan `Speedup` y `Eficiencia` contra `BASELINE_SEQ` (no contra el `seq` interno de cada ejecución).
 
 ---
 
-## 6. Guías de ejecución en detalle (`13_...`)
+## 6. Resultados destacados
 
-### 6.1 `13_Instrucciones_de_Ejecución.md`
-Cubre:
-- Estructura general del comando `mpirun`.
-- Opciones de `mpirun` (`-np`, `--oversubscribe`, `--bind-to`, `--map-by`, etc.).
-- Argumentos de `matrix_heat` (`modo`, `N`, `N_ITER`, `pMPI`, `pOMP`).
-- Ejemplos completos para todos los modos (`seq`, `omp`, `mpi`, `hybrid`).
-- Regla de oro para `--oversubscribe` en el Ryzen 3 3100.
+| Programa (`N`, `IT`) | Mejor regular (Speedup) | Mejor desenrollado secuencial | Mejor optimización paralela (`_u4`) |
+|---|---|---|---|
+| **Vector** (`720720`, `100`) | `mpi 8×1`: **5.27×** (`0.013969 s`) | `seq_u4`: **+3.40 %** (`0.071082 s`) | `mpi_u4` / `hybrid_u4` sobre SMT |
+| **Matriz** (`1000`, `50`) | `mpi 8×1`: **3.34×** (`0.017574 s`) | `seq_u4`: **+0.76 %** (`0.058165 s`) | `hybrid 8×1 u4`: **3.25×** (+22.43 %), `hybrid 2×2 u4`: **+42.81 %** (Ef. 0.792) |
 
-### 6.2 `13_Instrucciones_de_Ejecución_Vector.md`
-Cubre:
-- Los mismos parámetros, pero con `vector_heat`.
-- Particularidades del vector 1D: `N` = nº de elementos, divisibilidad por `pMPI`, halos de 1 celda.
-- Ejemplos con `N = 720720` (número con muchos factores, recomendado por el enunciado).
-- Reparto de trabajo y comunicación de halos en MPI.
+**Cuello de botella**: el problema es **memory-bound**. La intensidad aritmética (0.10–0.16 FLOP/B) está muy por debajo del punto de equilibrio del Ryzen 3 3100 (~0.75 FLOP/B). La comunicación MPI supone solo ~1–3 % del tiempo; las ganancias al pasar de 4 a 8 unidades de ejecución provienen del **paralelismo de memoria (MLP)** que aporta SMT, no del cómputo. En matriz, `mpi_u4` empeora (-29.26 % en 8×1) por presión de registros XMM en el stencil 2D, mientras que `hybrid_u4` mejora gracias al reparto OpenMP.
 
 ---
 
@@ -133,4 +156,4 @@ Datos obtenidos mediante CPU-Z:
 - **Núcleos físicos**: 4 → máximo de procesos/hilos sin SMT.
 - **Hilos lógicos**: 8 → máximo útil de paralelismo simultáneo (`pMPI × pOMP ≤ 8`).
 - **OpenMPI por defecto detecta 4 slots**; para `-np > 4` se usa `--oversubscribe`, que en este caso activa los hilos SMT reales del procesador (no sobresuscripción real).
-- **Caché L2 por núcleo**: 512 KB; **L3 total**: 16 MB. Los tamaños de prueba se eligen para observar el efecto de la jerarquía de memoria (cerca de L2/L3).
+- **Caché L2 por núcleo**: 512 KB; **L3 total**: 16 MB. Los tamaños de prueba (`N=32000..2000000` en vector; `256..2000` en matriz) se eligen para observar el efecto de la jerarquía de memoria (cerca de L2/L3/DRAM).
